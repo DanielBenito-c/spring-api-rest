@@ -1,0 +1,69 @@
+package es.upm.app.resources;
+
+import es.upm.app.resources.httperrors.ApiExceptionHandler;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.MediaType;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.transaction.annotation.Transactional;
+
+import static org.hamcrest.Matchers.hasSize;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+
+@SpringBootTest
+@ActiveProfiles("test")
+@Transactional
+class UserResourceTest {
+    @Autowired
+    private UserResource controller;
+
+    private MockMvc mvc;
+
+    @BeforeEach
+    void setUp() {
+        this.mvc = MockMvcBuilders.standaloneSetup(this.controller)
+                .setControllerAdvice(new ApiExceptionHandler()).build();
+    }
+
+    @Test
+    void listsUsersAsJson() throws Exception {
+        this.mvc.perform(get("/users"))
+                .andExpect(status().isOk())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+                .andExpect(jsonPath("$", hasSize(6)));
+    }
+
+    @Test
+    void preservesExplicitInactive() throws Exception {
+        this.mvc.perform(post("/users").contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"name":"inactive-user","active":false}
+                                """))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.active").value(false));
+    }
+
+    @Test
+    void rejectsInvalidFieldsAndMissingName() throws Exception {
+        for (String body : new String[]{"{}", "{\"name\":\"ab\"}",
+                "{\"name\":\"valid\",\"email\":\"invalid\"}",
+                "{\"name\":\"valid\",\"age\":-1}", "{\"name\":\"valid\",\"age\":151}"}) {
+            this.mvc.perform(post("/users").contentType(MediaType.APPLICATION_JSON).content(body))
+                    .andExpect(status().isBadRequest());
+        }
+    }
+
+    @Test
+    void rejectsMalformedJson() throws Exception {
+        this.mvc.perform(post("/users").contentType(MediaType.APPLICATION_JSON).content("{"))
+                .andExpect(status().isBadRequest());
+    }
+
+
+}
