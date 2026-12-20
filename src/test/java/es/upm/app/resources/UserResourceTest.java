@@ -12,6 +12,7 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.transaction.annotation.Transactional;
 
 import static org.hamcrest.Matchers.hasSize;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -50,6 +51,21 @@ class UserResourceTest {
     @Test
     void returnsNotFoundWhenUserDoesNotExist() throws Exception {
         this.mvc.perform(get("/users/readUser/9999"))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void deletesUserById() throws Exception {
+        this.mvc.perform(delete("/users/deleteUser/1"))
+                .andExpect(status().isNoContent());
+
+        this.mvc.perform(get("/users/readUser/1"))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void returnsNotFoundWhenDeletingUnknownUser() throws Exception {
+        this.mvc.perform(delete("/users/deleteUser/9999"))
                 .andExpect(status().isNotFound());
     }
     

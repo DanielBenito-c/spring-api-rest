@@ -36,4 +36,10 @@ public class UserResource {
         return this.userService.readUser(id);
     }
 
+    @DeleteMapping("/deleteUser/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void deleteUser(@PathVariable Long id) {
+        this.userService.deleteUser(id);
+    }
+
 }
