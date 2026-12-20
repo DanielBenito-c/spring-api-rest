@@ -9,6 +9,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
@@ -62,11 +63,12 @@ class ZoneResourceTest {
         Attraction first = this.persistAttraction("Zone Resource Attraction 1");
         Attraction second = this.persistAttraction("Zone Resource Attraction 2");
 
-        this.mvc.perform(post("/zones")
-                        .queryParam("parkId", park.getId().toString())
+        this.mvc.perform(post("/parks/{parkId}/zones", park.getId())
                         .queryParam("attractionIds", first.getId().toString(), second.getId().toString())
-                        .queryParam("name", "New Zone")
-                        .queryParam("theme", "Adventure"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"name":"New Zone","theme":"Adventure"}
+                                """))
                 .andExpect(status().isCreated())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
                 .andExpect(jsonPath("$.id").isNumber())
@@ -79,10 +81,11 @@ class ZoneResourceTest {
     void createsZoneWithoutAttractions() throws Exception {
         Park park = this.persistPark();
 
-        this.mvc.perform(post("/zones")
-                        .queryParam("parkId", park.getId().toString())
-                        .queryParam("name", "Empty Zone")
-                        .queryParam("theme", "Quiet"))
+        this.mvc.perform(post("/parks/{parkId}/zones", park.getId())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"name":"Empty Zone","theme":"Quiet"}
+                                """))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.name").value("Empty Zone"))
                 .andExpect(jsonPath("$.attractions", org.hamcrest.Matchers.hasSize(0)));
@@ -90,10 +93,11 @@ class ZoneResourceTest {
 
     @Test
     void returnsNotFoundWhenParkDoesNotExist() throws Exception {
-        this.mvc.perform(post("/zones")
-                        .queryParam("parkId", "999999")
-                        .queryParam("name", "Orphan Zone")
-                        .queryParam("theme", "Adventure"))
+        this.mvc.perform(post("/parks/999999/zones")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"name":"Orphan Zone","theme":"Adventure"}
+                                """))
                 .andExpect(status().isNotFound());
     }
 
@@ -101,11 +105,12 @@ class ZoneResourceTest {
     void returnsNotFoundWhenAnAttractionDoesNotExist() throws Exception {
         Park park = this.persistPark();
 
-        this.mvc.perform(post("/zones")
-                        .queryParam("parkId", park.getId().toString())
+        this.mvc.perform(post("/parks/{parkId}/zones", park.getId())
                         .queryParam("attractionIds", "999999")
-                        .queryParam("name", "Invalid Zone")
-                        .queryParam("theme", "Adventure"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"name":"Invalid Zone","theme":"Adventure"}
+                                """))
                 .andExpect(status().isNotFound());
     }
 
@@ -113,10 +118,11 @@ class ZoneResourceTest {
     void rejectsZoneWithoutNameOrTheme() throws Exception {
         Park park = this.persistPark();
 
-        this.mvc.perform(post("/zones")
-                        .queryParam("parkId", park.getId().toString())
-                        .queryParam("name", "")
-                        .queryParam("theme", ""))
+        this.mvc.perform(post("/parks/{parkId}/zones", park.getId())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"name":"","theme":""}
+                                """))
                 .andExpect(status().isBadRequest());
     }
 }
