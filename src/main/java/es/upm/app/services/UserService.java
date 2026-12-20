@@ -3,6 +3,7 @@ package es.upm.app.services;
 import es.upm.app.data.model.User;
 import es.upm.app.data.repositories.UserRepository;
 import es.upm.app.services.exceptions.ConflictException;
+import es.upm.app.services.exceptions.NotFoundException;
 import org.springframework.stereotype.Service;
 
 import java.util.stream.Stream;
@@ -31,4 +32,13 @@ public class UserService {
         }
     }
 
+    public User readUser(Long id) {
+        return this.userRepository.findById(id)
+                .orElseThrow(() -> new NotFoundException("user not found with id: " + id));
+    }
+
+    public void deleteUser(Long id) {
+        this.readUser(id);
+        this.userRepository.deleteById(id);
+    }
 }
