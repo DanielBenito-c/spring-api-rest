@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
+import jakarta.validation.ConstraintViolationException;
 
 @ControllerAdvice
 @RequiredArgsConstructor
@@ -48,6 +49,7 @@ public class ApiExceptionHandler {
             org.springframework.web.HttpRequestMethodNotSupportedException.class,
             org.springframework.web.bind.MethodArgumentNotValidException.class,
             org.springframework.http.converter.HttpMessageNotReadableException.class,
+            ConstraintViolationException.class,
             org.springframework.beans.FatalBeanException.class
     })
     @ResponseBody
