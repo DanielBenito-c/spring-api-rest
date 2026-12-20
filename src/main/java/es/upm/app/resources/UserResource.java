@@ -43,6 +43,11 @@ public class UserResource {
         }
     }
 
+    @GetMapping("/emails-by-name")
+    public List<String> findUsersEmailByName(@RequestParam String name) {
+        return this.userService.findUsersEmailByName(name);
+    }
+
     @GetMapping("/readUser/{id}")
     public User readUser(@PathVariable Long id) {
         return this.userService.readUser(id);
