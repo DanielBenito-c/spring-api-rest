@@ -31,6 +31,18 @@ public class UserResource {
         }
     }
 
+    @GetMapping("/by-email")
+    public User findUserByEmail(@RequestParam String email) {
+        return this.userService.findUserByEmail(email);
+    }
+
+    @GetMapping("/by-name")
+    public List<User> findUsersByName(@RequestParam String name) {
+        try (var users = this.userService.findUsersByName(name)) {
+            return users.toList();
+        }
+    }
+
     @GetMapping("/readUser/{id}")
     public User readUser(@PathVariable Long id) {
         return this.userService.readUser(id);
