@@ -20,6 +20,7 @@ import java.time.LocalDate;
 import java.time.LocalTime;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
@@ -130,6 +131,47 @@ class TicketResourceTest {
                         .content("""
                                 {"user":{"id":%d},"park":{"id":%d},"type":"STANDARD","price":25.00,"validDate":"15-07-2026"}
                                 """.formatted(user.getId(), park.getId())))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void listsTicketsAsJson() throws Exception {
+        this.mvc.perform(get("/tickets"))
+                .andExpect(status().isOk())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+                .andExpect(jsonPath("$", org.hamcrest.Matchers.hasSize(2)));
+    }
+
+    @Test
+    void findsTicketsByUserNameParkNameAndType() throws Exception {
+        this.mvc.perform(get("/tickets/by-user-park-type")
+                        .queryParam("userName", "user2")
+                        .queryParam("parkName", "Parque UPM")
+                        .queryParam("type", "FAST_PASS"))
+                .andExpect(status().isOk())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+                .andExpect(jsonPath("$", org.hamcrest.Matchers.hasSize(1)))
+                .andExpect(jsonPath("$[0].user.name").value("user2"))
+                .andExpect(jsonPath("$[0].park.name").value("Parque UPM"))
+                .andExpect(jsonPath("$[0].type").value("FAST_PASS"));
+    }
+
+    @Test
+    void returnsEmptyWhenTicketFilterDoesNotMatch() throws Exception {
+        this.mvc.perform(get("/tickets/by-user-park-type")
+                        .queryParam("userName", "missing-user")
+                        .queryParam("parkName", "missing-park")
+                        .queryParam("type", "STANDARD"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", org.hamcrest.Matchers.hasSize(0)));
+    }
+
+    @Test
+    void rejectsInvalidTicketFilterType() throws Exception {
+        this.mvc.perform(get("/tickets/by-user-park-type")
+                        .queryParam("userName", "user2")
+                        .queryParam("parkName", "Parque UPM")
+                        .queryParam("type", "UNKNOWN"))
                 .andExpect(status().isBadRequest());
     }
 }

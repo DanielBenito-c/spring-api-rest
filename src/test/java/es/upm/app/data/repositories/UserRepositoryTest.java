@@ -29,4 +29,27 @@ class UserRepositoryTest {
         assertFalse(userRepository.findByEmail("missing-user@upm.es").isPresent());
     }
 
+    @Test
+    void testFindByName() {
+        List<User> users = userRepository.findByName("user2");
+
+        assertEquals(1, users.size());
+        assertEquals("user2@upm.es", users.getFirst().getEmail());
+    }
+
+    @Test
+    void testFindByNameNotFound() {
+        assertTrue(userRepository.findByName("missing-user-name").isEmpty());
+    }
+
+    @Test
+    void testFindEmailsByName() {
+        assertEquals(List.of("user2@upm.es"), userRepository.findEmailsByName("user2"));
+    }
+
+    @Test
+    void testFindEmailsByNameNotFound() {
+        assertTrue(userRepository.findEmailsByName("missing-user-name").isEmpty());
+    }
+
 }

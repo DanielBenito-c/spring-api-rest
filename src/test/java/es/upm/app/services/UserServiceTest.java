@@ -81,6 +81,45 @@ class UserServiceTest {
     }
 
     @Test
+    void testFindUsersByName() {
+        User first = this.userService.create(validUser()
+                .name("same-name")
+                .email("same-name-first@upm.es")
+                .build());
+        User second = this.userService.create(validUser()
+                .name("same-name")
+                .email("same-name-second@upm.es")
+                .build());
+
+        var users = this.userService.findUsersByName("same-name").toList();
+
+        assertEquals(2, users.size());
+        assertTrue(users.stream().anyMatch(user -> user.getId().equals(first.getId())));
+        assertTrue(users.stream().anyMatch(user -> user.getId().equals(second.getId())));
+    }
+
+    @Test
+    void testFindUsersByNameReturnsEmptyWhenNoMatch() {
+        assertTrue(this.userService.findUsersByName("missing-user-name").toList().isEmpty());
+    }
+
+    @Test
+    void testFindUsersEmailByName() {
+        this.userService.create(validUser()
+                .name("email-search-name")
+                .email("email-search@upm.es")
+                .build());
+
+        assertEquals(java.util.List.of("email-search@upm.es"),
+                this.userService.findUsersEmailByName("email-search-name"));
+    }
+
+    @Test
+    void testFindUsersEmailByNameReturnsEmptyWhenNoMatch() {
+        assertTrue(this.userService.findUsersEmailByName("missing-user-name").isEmpty());
+    }
+
+    @Test
     void testReadUser() {
         User created = this.userService.create(validUser().email("read-user@upm.es").build());
         User read = this.userService.readUser(created.getId());
@@ -91,6 +130,23 @@ class UserServiceTest {
     @Test
     void testReadUserNotFound() {
         assertThrows(NotFoundException.class, () -> this.userService.readUser(-1L));
+    }
+
+    @Test
+    void testFindUserByEmail() {
+        User created = this.userService.create(validUser()
+                .email("find-user-by-email@upm.es")
+                .build());
+
+        User found = this.userService.findUserByEmail("find-user-by-email@upm.es");
+
+        assertEquals(created.getId(), found.getId());
+    }
+
+    @Test
+    void testFindUserByEmailNotFound() {
+        assertThrows(NotFoundException.class,
+                () -> this.userService.findUserByEmail("missing-user@upm.es"));
     }
 
     @Test

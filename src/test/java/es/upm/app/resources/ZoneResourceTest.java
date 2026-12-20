@@ -17,6 +17,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalTime;
 
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
@@ -125,4 +126,14 @@ class ZoneResourceTest {
                                 """))
                 .andExpect(status().isBadRequest());
     }
+
+    @Test
+    void listsZonesAsJson() throws Exception {
+        this.mvc.perform(get("/zones"))
+                .andExpect(status().isOk())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+                .andExpect(jsonPath("$", org.hamcrest.Matchers.hasSize(2)))
+                .andExpect(jsonPath("$[*].name", org.hamcrest.Matchers.hasItem("Aventura")));
+    }
+
 }

@@ -33,8 +33,12 @@ class TicketServiceTest {
     private ParkRepository parkRepository;
 
     private User persistUser(String email) {
+        return persistUser("ticket-service-user", email);
+    }
+
+    private User persistUser(String name, String email) {
         return userRepository.saveAndFlush(User.builder()
-                .name("ticket-service-user")
+                .name(name)
                 .email(email)
                 .dateOfBirth(LocalDate.of(1990, 1, 1))
                 .gender(User.Gender.FEMALE)
@@ -136,5 +140,34 @@ class TicketServiceTest {
                 ticket(user.getId(), park.getId(), Ticket.TicketType.STANDARD, "29.90", LocalDate.now().plusDays(1)));
 
         assertTrue(ticketService.findAll().anyMatch(t -> t.getId().equals(created.getId())));
+    }
+
+    @Test
+    void testFindByUserNameAndParkNameAndTypeMatchesAllCriteria() {
+        User matchingUser = persistUser("matching-user", "ticket-service-matching@upm.es");
+        User otherUser = persistUser("other-user", "ticket-service-other@upm.es");
+        Park matchingPark = persistPark("Ticket Service Filter Park");
+        Park otherPark = persistPark("Other Ticket Service Filter Park");
+
+        Ticket match = ticketService.create(ticket(matchingUser.getId(), matchingPark.getId(),
+                Ticket.TicketType.STANDARD, "29.90", LocalDate.now().plusDays(1)));
+        ticketService.create(ticket(otherUser.getId(), matchingPark.getId(),
+                Ticket.TicketType.STANDARD, "29.90", LocalDate.now().plusDays(1)));
+        ticketService.create(ticket(matchingUser.getId(), otherPark.getId(),
+                Ticket.TicketType.STANDARD, "29.90", LocalDate.now().plusDays(1)));
+        ticketService.create(ticket(matchingUser.getId(), matchingPark.getId(),
+                Ticket.TicketType.FAST_PASS, "49.90", LocalDate.now().plusDays(1)));
+
+        var results = ticketService.findByUserNameAndParkNameAndType(
+                "matching-user", "Ticket Service Filter Park", Ticket.TicketType.STANDARD).toList();
+
+        assertEquals(1, results.size());
+        assertEquals(match.getId(), results.getFirst().getId());
+    }
+
+    @Test
+    void testFindByUserNameAndParkNameAndTypeReturnsEmptyWhenNoMatch() {
+        assertTrue(ticketService.findByUserNameAndParkNameAndType(
+                "missing-user", "missing-park", Ticket.TicketType.STANDARD).toList().isEmpty());
     }
 }

@@ -13,6 +13,7 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.transaction.annotation.Transactional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
@@ -106,4 +107,14 @@ class ParkResourceTest {
                                 """))
                 .andExpect(status().isBadRequest());
     }
+
+    @Test
+    void listsParksAsJsonWithTheirZones() throws Exception {
+        this.mvc.perform(get("/parks"))
+                .andExpect(status().isOk())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+                .andExpect(jsonPath("$", org.hamcrest.Matchers.not(org.hamcrest.Matchers.empty())))
+                .andExpect(jsonPath("$[0].zones", org.hamcrest.Matchers.not(org.hamcrest.Matchers.empty())));
+    }
+
 }

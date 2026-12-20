@@ -3,6 +3,7 @@ package es.upm.app.data.repositories;
 import es.upm.app.data.model.Attraction;
 import es.upm.app.data.model.Park;
 import es.upm.app.data.model.Zone;
+import org.hibernate.Hibernate;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -69,7 +70,32 @@ class ZoneRepositoryTest {
         Park park = parkRepository.saveAndFlush(park("Zone Repository Find All"));
         Zone saved = park.getZones().getFirst();
 
-        assertTrue(zoneRepository.findAll().stream().anyMatch(zone -> zone.getId().equals(saved.getId())));
+        Zone found = zoneRepository.findAll().stream()
+                .filter(zone -> zone.getId().equals(saved.getId()))
+                .findFirst()
+                .orElseThrow();
+
+        assertTrue(Hibernate.isInitialized(found.getAttractions()));
+        assertTrue(found.getAttractions().isEmpty());
+    }
+
+    @Test
+    void testFindAllLoadsAttractions() {
+        Attraction attraction = attractionRepository.saveAndFlush(attraction("Zone Find All Attraction"));
+        Park park = park("Zone Find All With Attraction");
+        park.getZones().getFirst().addAttraction(attraction);
+        Park savedPark = parkRepository.saveAndFlush(park);
+        Long zoneId = savedPark.getZones().getFirst().getId();
+
+        Zone found = zoneRepository.findAll().stream()
+                .filter(zone -> zone.getId().equals(zoneId))
+                .findFirst()
+                .orElseThrow();
+
+        assertTrue(Hibernate.isInitialized(found.getAttractions()));
+        assertEquals(List.of(attraction.getId()), found.getAttractions().stream()
+                .map(Attraction::getId)
+                .toList());
     }
 
     @Test

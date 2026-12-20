@@ -3,6 +3,7 @@ package es.upm.app.data.repositories;
 import es.upm.app.data.model.Park;
 import es.upm.app.data.model.Zone;
 import org.junit.jupiter.api.Test;
+import org.hibernate.Hibernate;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.ActiveProfiles;
@@ -55,6 +56,19 @@ class ParkRepositoryTest {
     @Test
     void testFindByIdNotFound() {
         assertTrue(parkRepository.findById(-1L).isEmpty());
+    }
+
+    @Test
+    void testFindAllLoadsZones() {
+        Park saved = parkRepository.saveAndFlush(park("Park Find All Entity Graph"));
+
+        Park found = parkRepository.findAll().stream()
+                .filter(candidate -> candidate.getId().equals(saved.getId()))
+                .findFirst()
+                .orElseThrow();
+
+        assertTrue(Hibernate.isInitialized(found.getZones()));
+        assertEquals("Zone", found.getZones().getFirst().getName());
     }
 
     @Test

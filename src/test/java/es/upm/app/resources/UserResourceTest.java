@@ -41,6 +41,53 @@ class UserResourceTest {
     }
 
     @Test
+    void findsUserByEmail() throws Exception {
+        this.mvc.perform(get("/users/by-email").queryParam("email", "user2@upm.es"))
+                .andExpect(status().isOk())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+                .andExpect(jsonPath("$.name").value("user2"))
+                .andExpect(jsonPath("$.email").value("user2@upm.es"));
+    }
+
+    @Test
+    void returnsNotFoundWhenEmailDoesNotMatchAUser() throws Exception {
+        this.mvc.perform(get("/users/by-email").queryParam("email", "missing-user@upm.es"))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void findsUsersByName() throws Exception {
+        this.mvc.perform(get("/users/by-name").queryParam("name", "user2"))
+                .andExpect(status().isOk())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+                .andExpect(jsonPath("$", hasSize(1)))
+                .andExpect(jsonPath("$[0].email").value("user2@upm.es"));
+    }
+
+    @Test
+    void returnsEmptyListWhenNameDoesNotMatchAUser() throws Exception {
+        this.mvc.perform(get("/users/by-name").queryParam("name", "missing-user-name"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(0)));
+    }
+
+    @Test
+    void findsUserEmailsByName() throws Exception {
+        this.mvc.perform(get("/users/emails-by-name").queryParam("name", "user2"))
+                .andExpect(status().isOk())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+                .andExpect(jsonPath("$", hasSize(1)))
+                .andExpect(jsonPath("$[0]").value("user2@upm.es"));
+    }
+
+    @Test
+    void returnsEmptyEmailListWhenNameDoesNotMatchAUser() throws Exception {
+        this.mvc.perform(get("/users/emails-by-name").queryParam("name", "missing-user-name"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(0)));
+    }
+
+    @Test
     void readsUserById() throws Exception {
         this.mvc.perform(get("/users/readUser/1"))
                 .andExpect(status().isOk())

@@ -120,4 +120,30 @@ class TicketRepositoryTest {
         assertEquals("ticket-repository-report@upm.es", counts.getFirst()[0]);
         assertEquals(1L, ((Number) counts.getFirst()[1]).longValue());
     }
+
+    @Test
+    void testFindByUserNameAndParkNameAndTypeMatchesAllCriteria() {
+        User matchingUser = persistUser("ticket-filter-user@upm.es");
+        User otherUser = persistUser("ticket-filter-other-user@upm.es");
+        Park matchingPark = persistPark("Ticket Filter Park");
+        Park otherPark = persistPark("Other Ticket Filter Park");
+
+        Ticket match = ticket(matchingUser, matchingPark, Ticket.TicketType.STANDARD);
+        Ticket wrongUser = ticket(otherUser, matchingPark, Ticket.TicketType.STANDARD);
+        Ticket wrongPark = ticket(matchingUser, otherPark, Ticket.TicketType.STANDARD);
+        Ticket wrongType = ticket(matchingUser, matchingPark, Ticket.TicketType.FAST_PASS);
+        ticketRepository.saveAllAndFlush(List.of(match, wrongUser, wrongPark, wrongType));
+
+        List<Ticket> results = ticketRepository.findByUserNameAndParkNameAndType(
+                "ticket-repository-user", "Ticket Filter Park", Ticket.TicketType.STANDARD);
+
+        assertEquals(1, results.size());
+        assertEquals(match.getId(), results.getFirst().getId());
+    }
+
+    @Test
+    void testFindByUserNameAndParkNameAndTypeReturnsEmptyWhenNoMatch() {
+        assertTrue(ticketRepository.findByUserNameAndParkNameAndType(
+                "missing-user", "missing-park", Ticket.TicketType.STANDARD).isEmpty());
+    }
 }
