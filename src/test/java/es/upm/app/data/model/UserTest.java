@@ -5,65 +5,96 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
+import java.time.LocalDate;
+
 import static org.junit.jupiter.api.Assertions.*;
 
 class UserTest {
+
+    private static User.UserBuilder validUser() {
+        return User.builder()
+                .name("name")
+                .email("name@upm.es")
+                .dateOfBirth(LocalDate.of(1990, 1, 1))
+                .gender(User.Gender.MALE);
+    }
+
     @Test
     void testValidUser() {
-        User user = User.builder().id(1L).name("name").email("name@upm.es").age(25).active(true).build();
+        User user = validUser().id(1L).active(true).build();
         assertAll(
                 () -> assertEquals(1L, user.getId()),
                 () -> assertEquals("name", user.getName()),
                 () -> assertEquals("name@upm.es", user.getEmail()),
-                () -> assertEquals(25, user.getAge()),
+                () -> assertEquals(LocalDate.of(1990, 1, 1), user.getDateOfBirth()),
+                () -> assertEquals(User.Gender.MALE, user.getGender()),
                 () -> assertTrue(user.getActive())
         );
         assertValid(user);
     }
 
     @ParameterizedTest
-    @ValueSource(ints = {0, 150})
-    void testValidAgeBoundaries(int age) {
-        assertValid(User.builder().name("name").age(age).build());
-    }
-
-    @ParameterizedTest
-    @ValueSource(ints = {-1, 151})
-    void testInvalidAge(int age) {
-        assertInvalidProperty(User.builder().name("name").age(age).build(), "age");
-    }
-
-    @ParameterizedTest
-    @ValueSource(strings = {"ab", "123456789012345678901"})
-    void testInvalidName(String name) {
-        assertInvalidProperty(User.builder().name(name).build(), "name");
+    @ValueSource(strings = {"1900-01-01", "2000-06-15"})
+    void testValidDateOfBirth(String dateOfBirth) {
+        assertValid(validUser().dateOfBirth(LocalDate.parse(dateOfBirth)).build());
     }
 
     @Test
-    void testInvalidEmail() {
-        assertInvalidProperty(User.builder().name("name").email("invalid-email").build(), "email");
+    void testInvalidDateOfBirthBeforeMinYear() {
+        assertInvalidProperty(validUser().dateOfBirth(LocalDate.of(1899, 12, 31)).build(), "dateOfBirth");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void testBlankName(String name) {
+        assertInvalidProperty(validUser().name(name).build(), "name");
+    }
+
+    @Test
+    void testNameTooLong() {
+        assertInvalidProperty(validUser().name("a".repeat(51)).build(), "name");
+    }
+
+    @Test
+    void testValidNameAtMaxLength() {
+        assertValid(validUser().name("a".repeat(50)).build());
     }
 
     @Test
     void testNullName() {
-        assertInvalidProperty(User.builder().build(), "name");
+        assertInvalidProperty(validUser().name(null).build(), "name");
     }
 
     @Test
-    void testNullableEmailAndAge() {
-        assertValid(User.builder().name("name").build());
+    void testInvalidEmail() {
+        assertInvalidProperty(validUser().email("invalid-email").build(), "email");
+    }
+
+    @Test
+    void testNullEmail() {
+        assertInvalidProperty(validUser().email(null).build(), "email");
+    }
+
+    @Test
+    void testNullDateOfBirth() {
+        assertInvalidProperty(validUser().dateOfBirth(null).build(), "dateOfBirth");
+    }
+
+    @Test
+    void testNullGender() {
+        assertInvalidProperty(validUser().gender(null).build(), "gender");
     }
 
     @Test
     void testOnCreateDefaultsActive() {
-        User user = User.builder().name("name").build();
+        User user = validUser().build();
         user.onCreate();
         assertTrue(user.getActive());
     }
 
     @Test
     void testOnCreatePreservesInactive() {
-        User user = User.builder().name("name").active(false).build();
+        User user = validUser().active(false).build();
         user.onCreate();
         assertFalse(user.getActive());
     }

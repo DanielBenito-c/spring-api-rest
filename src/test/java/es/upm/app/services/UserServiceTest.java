@@ -3,13 +3,18 @@ package es.upm.app.services;
 import es.upm.app.data.model.User;
 import es.upm.app.data.repositories.UserRepository;
 import es.upm.app.services.exceptions.ConflictException;
+import es.upm.app.services.exceptions.NotFoundException;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.ActiveProfiles;
-import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDate;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -23,37 +28,84 @@ class UserServiceTest {
     @Autowired
     private UserRepository userRepository;
 
+    private static User.UserBuilder validUser() {
+        return User.builder()
+                .name("name")
+                .email("name@upm.es")
+                .dateOfBirth(LocalDate.of(1990, 1, 1))
+                .gender(User.Gender.MALE);
+    }
+
     @Test
     void testCreate() {
-        this.userService.create(User.builder().name("name").email("name@upm.es").age(25).active(true).build());
+        User created = this.userService.create(validUser().active(true).build());
+        assertNotNull(created.getId());
         assertTrue(userRepository.findByEmail("name@upm.es").isPresent());
     }
 
     @Test
+    void testCreateDefaultsActiveToTrue() {
+        User created = this.userService.create(validUser().email("default-active@upm.es").build());
+        assertTrue(created.getActive());
+        assertTrue(userRepository.findById(created.getId()).orElseThrow().getActive());
+    }
+
+    @Test
+    void testCreatePreservesInactive() {
+        User created = this.userService.create(validUser()
+                .email("inactive@upm.es")
+                .active(false)
+                .build());
+        assertFalse(created.getActive());
+        assertFalse(userRepository.findById(created.getId()).orElseThrow().getActive());
+    }
+
+    @Test
     void testCreateDuplicateEmailException() {
-        User user = User.builder().name("another-user").email("user1@upm.es").build();
+        User user = validUser().email("user1@upm.es").build();
         assertThrows(ConflictException.class, () -> this.userService.create(user));
     }
 
     @Test
     void testCreateDuplicateNameWithDifferentEmail() {
-        User user = User.builder().name("user1").email("another-user@upm.es").build();
-        assertThrows(DataIntegrityViolationException.class, () -> {
-            this.userService.create(user);
-            this.userRepository.flush();
-        });
-    }
-
-    @Test
-    void testCreateWithoutEmail() {
-        User user = this.userService.create(User.builder().name("without-email").build());
-        assertTrue(userRepository.findById(user.getId()).isPresent());
-        assertTrue(user.getActive());
+        User created = this.userService.create(validUser()
+                .name("user1")
+                .email("another-user@upm.es")
+                .build());
+        assertTrue(userRepository.findById(created.getId()).isPresent());
     }
 
     @Test
     void testFindAll() {
         assertTrue(this.userService.findAll().toList().size() >= 4);
+    }
+
+    @Test
+    void testReadUser() {
+        User created = this.userService.create(validUser().email("read-user@upm.es").build());
+        User read = this.userService.readUser(created.getId());
+        assertEquals(created.getId(), read.getId());
+        assertEquals("read-user@upm.es", read.getEmail());
+    }
+
+    @Test
+    void testReadUserNotFound() {
+        assertThrows(NotFoundException.class, () -> this.userService.readUser(-1L));
+    }
+
+    @Test
+    void testDeleteUser() {
+        User created = this.userService.create(validUser().email("delete-user@upm.es").build());
+        assertTrue(userRepository.findById(created.getId()).isPresent());
+
+        this.userService.deleteUser(created.getId());
+        assertTrue(userRepository.findById(created.getId()).isEmpty());
+        assertThrows(NotFoundException.class, () -> this.userService.readUser(created.getId()));
+    }
+
+    @Test
+    void testDeleteUserNotFound() {
+        assertThrows(NotFoundException.class, () -> this.userService.deleteUser(-1L));
     }
 
 }
