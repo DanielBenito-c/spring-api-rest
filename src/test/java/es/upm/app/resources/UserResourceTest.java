@@ -40,6 +40,20 @@ class UserResourceTest {
     }
 
     @Test
+    void readsUserById() throws Exception {
+        this.mvc.perform(get("/users/readUser/1"))
+                .andExpect(status().isOk())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+                .andExpect(jsonPath("$.id").value(1));
+    }
+
+    @Test
+    void returnsNotFoundWhenUserDoesNotExist() throws Exception {
+        this.mvc.perform(get("/users/readUser/9999"))
+                .andExpect(status().isNotFound());
+    }
+    
+    @Test
     void preservesExplicitInactive() throws Exception {
         this.mvc.perform(post("/users").contentType(MediaType.APPLICATION_JSON)
                         .content("""

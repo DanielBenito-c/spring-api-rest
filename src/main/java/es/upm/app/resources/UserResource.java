@@ -31,4 +31,9 @@ public class UserResource {
         }
     }
 
+    @GetMapping("/readUser/{id}")
+    public User readUser(@PathVariable Long id) {
+        return this.userService.readUser(id);
+    }
+
 }
