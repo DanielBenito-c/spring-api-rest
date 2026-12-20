@@ -32,4 +32,13 @@ public class TicketResource {
             return tickets.toList();
         }
     }
+
+    @GetMapping("/by-user-park-type")
+    public List<Ticket> findTicketByUserNameParkNameType(@RequestParam String userName,
+                                                         @RequestParam String parkName,
+                                                         @RequestParam Ticket.TicketType type) {
+        try (var tickets = this.ticketService.findByUserNameAndParkNameAndType(userName, parkName, type)) {
+            return tickets.toList();
+        }
+    }
 }
