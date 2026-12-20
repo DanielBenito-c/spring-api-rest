@@ -6,6 +6,8 @@ import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
+
 @RestController
 @RequestMapping(AttractionResource.ATTRACTIONS)
 public class AttractionResource {
@@ -20,5 +22,12 @@ public class AttractionResource {
     @ResponseStatus(HttpStatus.CREATED)
     public Attraction create(@Valid @RequestBody Attraction attraction) {
         return this.attractionService.create(attraction);
+    }
+
+    @GetMapping
+    public List<Attraction> findAll() {
+        try (var attractions = this.attractionService.findAll()) {
+            return attractions.toList();
+        }
     }
 }

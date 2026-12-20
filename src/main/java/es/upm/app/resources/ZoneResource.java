@@ -9,19 +9,26 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
 @RestController
-@RequestMapping("/parks/{parkId}/zones")
 public class ZoneResource {
+    public static final String ZONES = "/zones";
     private final ZoneService zoneService;
 
     public ZoneResource(ZoneService zoneService) {
         this.zoneService = zoneService;
     }
 
-    @PostMapping
+    @PostMapping("/parks/{parkId}/zones")
     @ResponseStatus(HttpStatus.CREATED)
     public Zone create(@PathVariable Long parkId,
                        @Valid @RequestBody Zone zone,
                        @RequestParam(required = false) List<Long> attractionIds ) {
         return this.zoneService.create(parkId, zone,attractionIds);
+    }
+
+    @GetMapping(ZONES)
+    public List<Zone> findAll() {
+        try (var zones = this.zoneService.findAll()) {
+            return zones.toList();
+        }
     }
 }

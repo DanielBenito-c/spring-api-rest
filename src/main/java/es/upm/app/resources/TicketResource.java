@@ -7,6 +7,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
+
 @RestController
 @Validated
 @RequestMapping(TicketResource.TICKETS)
@@ -22,5 +24,12 @@ public class TicketResource {
     @ResponseStatus(HttpStatus.CREATED)
     public Ticket create(@Valid @RequestBody Ticket ticket) {
         return ticketService.create(ticket);
+    }
+
+    @GetMapping
+    public List<Ticket> findAll() {
+        try (var tickets = this.ticketService.findAll()) {
+            return tickets.toList();
+        }
     }
 }
