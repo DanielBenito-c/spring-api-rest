@@ -41,4 +41,8 @@ public class TicketService {
     public Stream<Ticket> findAll() {
         return this.ticketRepository.findAll().stream();
     }
+
+    public Stream<Ticket> findByUserNameAndParkNameAndType(String userName, String parkName, Ticket.TicketType type) {
+        return this.ticketRepository.findByUserNameAndParkNameAndType(userName, parkName, type).stream();
+    }
 }

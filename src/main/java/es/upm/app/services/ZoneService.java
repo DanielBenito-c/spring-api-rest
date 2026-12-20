@@ -31,11 +31,18 @@ public class ZoneService {
                 .orElseThrow(() ->
                         new NotFoundException("park not found with id: " + parkId)
                 );
-        List<Attraction> attractions =
-                attractionRepository.findAttractionsById(attractionIds)
-                        .orElseThrow(() -> new NotFoundException(
-                                "attractions not found with ids: " + attractionIds
-                        ));
+        List<Long> ids = attractionIds == null
+                ? List.of()
+                : attractionIds.stream().distinct().toList();
+        if (ids.contains(null)) {
+            throw new NotFoundException("attractions not found with ids: " + attractionIds);
+        }
+        List<Attraction> attractions = ids.isEmpty()
+                ? List.of()
+                : attractionRepository.findAttractionsById(ids);
+        if (attractions.size() != ids.size()) {
+            throw new NotFoundException("attractions not found with ids: " + attractionIds);
+        }
         Zone newZone = park.addZone(zone.getName(), zone.getTheme());
         attractions.forEach(newZone::addAttraction);
 

@@ -73,7 +73,8 @@ class UserResourceTest {
     void preservesExplicitInactive() throws Exception {
         this.mvc.perform(post("/users").contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"name":"inactive-user","active":false}
+                                {"name":"inactive-user","email":"inactive-user@upm.es",
+                                 "dateOfBirth":"2000-01-01","gender":"OTHER","active":false}
                                 """))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.active").value(false));

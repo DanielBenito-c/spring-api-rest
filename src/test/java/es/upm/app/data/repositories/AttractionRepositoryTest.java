@@ -7,9 +7,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.Arrays;
 import java.util.List;
-import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -43,67 +41,46 @@ class AttractionRepositoryTest {
     }
 
     @Test
-    void testFindAttractionsById() {
+    void testFindAttractionsByIdQuery() {
         Attraction first = persistAttraction("Attraction 1");
         Attraction second = persistAttraction("Attraction 2");
 
-        Optional<List<Attraction>> result = attractionRepository.findAttractionsById(
+        List<Attraction> result = attractionRepository.findAttractionsById(
                 List.of(first.getId(), second.getId())
         );
 
-        assertTrue(result.isPresent());
-        assertEquals(2, result.get().size());
-        assertTrue(result.get().stream().anyMatch(attraction -> attraction.getId().equals(first.getId())));
-        assertTrue(result.get().stream().anyMatch(attraction -> attraction.getId().equals(second.getId())));
+        assertEquals(2, result.size());
+        assertTrue(result.stream().anyMatch(attraction -> attraction.getId().equals(first.getId())));
+        assertTrue(result.stream().anyMatch(attraction -> attraction.getId().equals(second.getId())));
     }
 
     @Test
-    void testFindAttractionsByIdDeduplicatesIds() {
+    void testFindAttractionsByIdReturnsMatchingAttractions() {
         Attraction first = persistAttraction("Attraction 1");
         Attraction second = persistAttraction("Attraction 2");
 
-        Optional<List<Attraction>> result = attractionRepository.findAttractionsById(
+        List<Attraction> result = attractionRepository.findAttractionsById(
                 List.of(first.getId(), first.getId(), second.getId())
         );
 
-        assertTrue(result.isPresent());
-        assertEquals(2, result.get().size());
-        assertEquals(2, result.get().stream().map(Attraction::getId).distinct().count());
-    }
-
-    @Test
-    void testFindAttractionsByIdWithEmptyList() {
-        Optional<List<Attraction>> result = attractionRepository.findAttractionsById(List.of());
-
-        assertTrue(result.isPresent());
-        assertTrue(result.get().isEmpty());
-    }
-
-    @Test
-    void testFindAttractionsByIdWithNullElement() {
-        Attraction attraction = persistAttraction("Attraction With Null Id");
-
-        Optional<List<Attraction>> result = attractionRepository.findAttractionsById(
-                Arrays.asList(attraction.getId(), null)
-        );
-
-        assertTrue(result.isEmpty());
+        assertEquals(2, result.size());
+        assertEquals(2, result.stream().map(Attraction::getId).distinct().count());
     }
 
     @Test
     void testFindAttractionsByIdWithMissingId() {
         Attraction attraction = persistAttraction("Attraction Missing Id");
 
-        Optional<List<Attraction>> result = attractionRepository.findAttractionsById(
+        List<Attraction> result = attractionRepository.findAttractionsById(
                 List.of(attraction.getId(), -1L)
         );
 
-        assertTrue(result.isEmpty());
+        assertEquals(1, result.size());
     }
 
     @Test
     void testFindAttractionsByIdWhenAllIdsAreMissing() {
-        Optional<List<Attraction>> result = attractionRepository.findAttractionsById(List.of(-1L, -2L));
+        List<Attraction> result = attractionRepository.findAttractionsById(List.of(-1L, -2L));
 
         assertTrue(result.isEmpty());
     }

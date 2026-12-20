@@ -12,6 +12,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -99,5 +100,24 @@ class TicketRepositoryTest {
                         .filter(t -> t.getPark().getId().equals(park.getId()))
                         .count())
         );
+    }
+
+    @Test
+    void testCountTicketsByPurchaseDateGroupsByUserEmailAndYear() {
+        User user = persistUser("ticket-repository-report@upm.es");
+        Park park = persistPark("Ticket Report Park");
+        Ticket inYear = ticket(user, park, Ticket.TicketType.STANDARD);
+        inYear.setPurchaseDate(LocalDate.of(2025, 6, 1));
+        ticketRepository.save(inYear);
+        Ticket outsideYear = ticket(user, park, Ticket.TicketType.FAST_PASS);
+        outsideYear.setPurchaseDate(LocalDate.of(2026, 1, 1));
+        ticketRepository.saveAndFlush(outsideYear);
+
+        List<Object[]> counts = ticketRepository.countTicketsByPurchaseDate(
+                LocalDate.of(2025, 1, 1), LocalDate.of(2026, 1, 1));
+
+        assertEquals(1, counts.size());
+        assertEquals("ticket-repository-report@upm.es", counts.getFirst()[0]);
+        assertEquals(1L, ((Number) counts.getFirst()[1]).longValue());
     }
 }
